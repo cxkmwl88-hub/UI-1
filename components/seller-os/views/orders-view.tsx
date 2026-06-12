@@ -6,11 +6,13 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { ORDERS, STORES_SIMPLE, type Order } from "@/lib/mock-data"
+import { STORES_SIMPLE, type Order } from "@/lib/mock-data"
+import { useTikTokOrders } from "@/lib/tiktok/hooks"
 import { PageHeader, PaginationFooter, SearchToolbar, StatusBadge } from "@/components/seller-os/shared"
 import { OrderDetail } from "@/components/seller-os/editors/order-detail"
 
 export function OrdersView({ itemKey }: { itemKey: string }) {
+  const { orders, source, isLoading, refresh } = useTikTokOrders()
   const [query, setQuery] = useState("")
   const [storeFilter, setStoreFilter] = useState("全部店铺")
   const [selected, setSelected] = useState<Order | null>(null)
@@ -18,7 +20,7 @@ export function OrdersView({ itemKey }: { itemKey: string }) {
 
   const filtered = useMemo(
     () =>
-      ORDERS.filter(
+      orders.filter(
         (o) =>
           (storeFilter === "全部店铺" || o.store === storeFilter) &&
           (!query ||
@@ -26,7 +28,7 @@ export function OrdersView({ itemKey }: { itemKey: string }) {
             o.product.includes(query) ||
             o.buyer.includes(query)),
       ),
-    [query, storeFilter],
+    [orders, query, storeFilter],
   )
 
   return (
@@ -35,7 +37,11 @@ export function OrdersView({ itemKey }: { itemKey: string }) {
         module="订单"
         title={itemKey}
         description="处理订单打单、备货与发货流程,跟踪履约时效。"
-        actions={<Button>新增{itemKey}</Button>}
+        actions={
+          <Button onClick={() => refresh()} disabled={isLoading} variant="outline" className="bg-card gap-2">
+            {isLoading ? "同步中..." : source === "tiktok" ? "已连接 TikTok" : "新增" + itemKey}
+          </Button>
+        }
       />
 
       <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">

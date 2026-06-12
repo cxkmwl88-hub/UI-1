@@ -6,12 +6,15 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { FLASH_SALES, PLATFORMS, STORES_SIMPLE, type FlashSale } from "@/lib/mock-data"
+import { PLATFORMS, STORES_SIMPLE, type FlashSale } from "@/lib/mock-data"
+import { useTikTokPromotions } from "@/lib/tiktok/hooks"
 import { PageHeader, PaginationFooter, SearchToolbar, StatusBadge } from "@/components/seller-os/shared"
 import { FlashSaleEditor } from "@/components/seller-os/editors/flash-sale-editor"
 
 export function MarketingView({ itemKey }: { itemKey: string }) {
-  const [sales, setSales] = useState<FlashSale[]>(FLASH_SALES)
+  const { flashSales: apiSales, source, isLoading, refresh } = useTikTokPromotions()
+  const [localSales, setLocalSales] = useState<FlashSale[] | null>(null)
+  const sales = localSales ?? apiSales
   const [query, setQuery] = useState("")
   const [editorOpen, setEditorOpen] = useState(false)
   const [editing, setEditing] = useState<FlashSale | null>(null)
@@ -22,9 +25,10 @@ export function MarketingView({ itemKey }: { itemKey: string }) {
   )
 
   const handleSave = (saved: FlashSale) => {
-    setSales((prev) => {
-      const exists = prev.some((s) => s.id === saved.id)
-      return exists ? prev.map((s) => (s.id === saved.id ? saved : s)) : [saved, ...prev]
+    setLocalSales((prev) => {
+      const base = prev ?? apiSales
+      const exists = base.some((s) => s.id === saved.id)
+      return exists ? base.map((s) => (s.id === saved.id ? saved : s)) : [saved, ...base]
     })
   }
 
@@ -37,11 +41,18 @@ export function MarketingView({ itemKey }: { itemKey: string }) {
         actions={
           <Button
             onClick={() => {
-              setEditing(null)
-              setEditorOpen(true)
+              if (source === "tiktok") {
+                refresh()
+              } else {
+                setEditing(null)
+                setEditorOpen(true)
+              }
             }}
+            variant={source === "tiktok" ? "outline" : "default"}
+            disabled={isLoading}
+            className={source === "tiktok" ? "bg-card gap-2" : "gap-2"}
           >
-            新增{itemKey}
+            {isLoading ? "同步中..." : source === "tiktok" ? "已连接 TikTok" : `新增${itemKey}`}
           </Button>
         }
       />

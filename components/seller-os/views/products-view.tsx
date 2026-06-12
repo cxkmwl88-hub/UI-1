@@ -7,7 +7,8 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import { PRODUCTS, type Product } from "@/lib/mock-data"
+import { type Product } from "@/lib/mock-data"
+import { useTikTokProducts } from "@/lib/tiktok/hooks"
 import { PageHeader, PaginationFooter, SearchToolbar, StatusBadge } from "@/components/seller-os/shared"
 import { ProductEditorPage } from "@/components/seller-os/editors/product-editor"
 import { NewProductView } from "@/components/seller-os/views/new-product-view"
@@ -37,7 +38,9 @@ export function ProductsView({ itemKey }: { itemKey: string }) {
 }
 
 function ProductListView({ itemKey }: { itemKey: string }) {
-  const [products, setProducts] = useState<Product[]>(PRODUCTS)
+  const { products: apiProducts, source, isLoading, refresh } = useTikTokProducts()
+  const [localProducts, setLocalProducts] = useState<Product[] | null>(null)
+  const products = localProducts ?? apiProducts
   const [tab, setTab] = useState<string>("在售")
   const [query, setQuery] = useState("")
   const [editorOpen, setEditorOpen] = useState(false)
@@ -58,9 +61,10 @@ function ProductListView({ itemKey }: { itemKey: string }) {
   }, [products])
 
   const handleSave = (saved: Product) => {
-    setProducts((prev) => {
-      const exists = prev.some((p) => p.id === saved.id)
-      return exists ? prev.map((p) => (p.id === saved.id ? saved : p)) : [saved, ...prev]
+    setLocalProducts((prev) => {
+      const base = prev ?? apiProducts
+      const exists = base.some((p) => p.id === saved.id)
+      return exists ? base.map((p) => (p.id === saved.id ? saved : p)) : [saved, ...base]
     })
   }
 
@@ -83,9 +87,9 @@ function ProductListView({ itemKey }: { itemKey: string }) {
         description="管理多平台在线商品资产,同步状态、库存与定价。"
         actions={
           <>
-            <Button variant="outline" className="gap-2 bg-card">
-              <RefreshCw className="size-4" aria-hidden="true" />
-              同步商品
+            <Button variant="outline" className="gap-2 bg-card" onClick={() => refresh()} disabled={isLoading}>
+              <RefreshCw className={`size-4 ${isLoading ? "animate-spin" : ""}`} aria-hidden="true" />
+              {isLoading ? "同步中..." : source === "tiktok" ? "已连接 TikTok" : "同步商品"}
             </Button>
             <Button
               className="gap-2"
@@ -229,7 +233,7 @@ function ProductListView({ itemKey }: { itemKey: string }) {
                         <DropdownMenuItem>复制商品</DropdownMenuItem>
                         <DropdownMenuItem
                           className="text-destructive"
-                          onClick={() => setProducts((prev) => prev.filter((x) => x.id !== p.id))}
+                          onClick={() => setLocalProducts((prev) => (prev ?? apiProducts).filter((x) => x.id !== p.id))}
                         >
                           删除商品
                         </DropdownMenuItem>

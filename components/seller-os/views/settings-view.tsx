@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { STORES } from "@/lib/mock-data"
+import { useTikTokStores } from "@/lib/tiktok/hooks"
 import { PageHeader, SearchToolbar, StatusBadge, PaginationFooter, PlaceholderView } from "@/components/seller-os/shared"
 
 const PLATFORM_CARDS = [
@@ -20,21 +20,22 @@ const PLATFORM_CARDS = [
   { name: "淘宝", status: "待开发中", active: false },
 ]
 
-const STATS = [
-  { label: "全部店铺", value: 6 },
-  { label: "授权正常", value: 6 },
-  { label: "授权异常", value: 0 },
-  { label: "即将到期", value: 0 },
-]
-
 export function SettingsView({ item }: { item: string }) {
+  const { stores, source, isLoading, refresh } = useTikTokStores()
   const [search, setSearch] = useState("")
 
   if (item !== "店铺管理") {
     return <PlaceholderView title={item} note={`「${item}」属于框架占位页,可参照店铺管理的页面规范继续设计。`} />
   }
 
-  const filtered = STORES.filter((s) => s.name.toLowerCase().includes(search.toLowerCase()))
+  const filtered = stores.filter((s) => s.name.toLowerCase().includes(search.toLowerCase()))
+
+  const stats = [
+    { label: "全部店铺", value: stores.length },
+    { label: "授权正常", value: stores.filter((s) => s.status === "正常").length },
+    { label: "授权异常", value: stores.filter((s) => s.status === "异常").length },
+    { label: "即将到期", value: 0 },
+  ]
 
   return (
     <div className="flex flex-col gap-5">
@@ -43,9 +44,17 @@ export function SettingsView({ item }: { item: string }) {
         title="平台授权"
         description="当前仅开放 TikTok Shop Beta 授权;未授权前不显示任何模拟店铺。"
         actions={
-          <Button>
-            <Plus className="size-4" aria-hidden="true" />
-            授权新店铺
+          <Button onClick={() => refresh()} disabled={isLoading}>
+            {isLoading ? (
+              "同步中..."
+            ) : source === "tiktok" ? (
+              "刷新授权列表"
+            ) : (
+              <>
+                <Plus className="size-4" aria-hidden="true" />
+                授权新店铺
+              </>
+            )}
           </Button>
         }
       />
@@ -73,7 +82,7 @@ export function SettingsView({ item }: { item: string }) {
 
       {/* 统计卡片 */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {STATS.map((s) => (
+        {stats.map((s) => (
           <div key={s.label} className="flex flex-col gap-1 rounded-xl border border-border bg-card p-5">
             <span className="text-sm text-muted-foreground">{s.label}</span>
             <span className="text-3xl font-bold text-card-foreground">{s.value}</span>
